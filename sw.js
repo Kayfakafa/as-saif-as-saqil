@@ -1,4 +1,4 @@
-const CACHE_NAME = "saif-saqil-pwa-v7-download";
+const CACHE_NAME = "saif-saqil-pwa-v8-onboard-fix";
 const PRECACHE_URLS = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png"];
 
 self.addEventListener("install", (event) => {

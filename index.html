@@ -5863,38 +5863,62 @@ function populateProfileModal() {
 
 function checkOnboarding() {
   const modal = document.getElementById("onboardModal");
+  if (!modal) return;
   if (!state.userName) {
-    populateProfileModal();
+    try { populateProfileModal(); } catch (e) {}
     modal.classList.remove("hidden");
+    modal.style.display = "";
   } else {
     modal.classList.add("hidden");
+    modal.style.display = "none";
   }
 }
 
 function saveUserName() {
-  const val = document.getElementById("nameInput").value.trim();
-  if (!val) { SFX.wrong(); alert("فضلاً أدخل اسمك أولاً!"); return; }
+  const inp = document.getElementById("nameInput");
+  const val = (inp && inp.value ? inp.value : "").trim();
+  if (!val) {
+    try { if (typeof SFX !== "undefined" && SFX.wrong) SFX.wrong(); } catch (e) {}
+    alert("فضلاً أدخل اسمك أولاً!");
+    if (inp) inp.focus();
+    return;
+  }
   const isFirst = !state.userName;
   state.userName = val;
-  state.userDept = tempDept || "قسم الشريعة";
-  state.userClass = (DEPT_CLASSES[state.userDept] || []).length ? (tempClass || DEPT_CLASSES[state.userDept][0]) : "";
-  state.avatarId = tempAvatarId || "peci";
-  if (tempCustomAvatar) state.customAvatarData = tempCustomAvatar;
-  document.getElementById("onboardModal").classList.add("hidden");
-  saveState();
+  state.userDept = (typeof tempDept !== "undefined" && tempDept) ? tempDept : "قسم الشريعة";
+  const clsList = (typeof DEPT_CLASSES !== "undefined" && DEPT_CLASSES[state.userDept]) ? DEPT_CLASSES[state.userDept] : [];
+  state.userClass = clsList.length ? ((typeof tempClass !== "undefined" && clsList.includes(tempClass)) ? tempClass : clsList[0]) : "";
+  state.avatarId = (typeof tempAvatarId !== "undefined" && tempAvatarId) ? tempAvatarId : "peci";
+  if (typeof tempCustomAvatar !== "undefined" && tempCustomAvatar) state.customAvatarData = tempCustomAvatar;
+
+  const modal = document.getElementById("onboardModal");
+  if (modal) {
+    modal.classList.add("hidden");
+    modal.style.display = "none";
+  }
+
+  try { saveState(); } catch (e) {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e2) {}
+  }
+
   if (isFirst) {
-    openCelebModal({
-      icon: "sword",
-      title: `أهلاً بك يا ${val}!`,
-      xp: "+15 XP ترحيبية",
-      msg: `رحلتك في إتقان السيف الصقيل تبدأ الآن (${state.userDept}${state.userClass ? " — " + state.userClass : ""})!
+    try {
+      openCelebModal({
+        icon: "sword",
+        title: `أهلاً بك يا ${val}!`,
+        xp: "+15 XP ترحيبية",
+        msg: `رحلتك في إتقان السيف الصقيل تبدأ الآن (${state.userDept}${state.userClass ? " — " + state.userClass : ""})!
 يمكنك تشغيل أناشيد الصلوات من الأعلى للاستمتاع بالمراجعة، واجمع الأوسمة المتدرجة حتى وسام نجم الوفاء.`,
-      btnText: "بسم الله، ابدأ المراجعة!",
-      onClose: () => { state.xp += 15; saveState(); }
-    });
+        btnText: "بسم الله، ابدأ المراجعة!",
+        onClose: () => { state.xp = (state.xp || 0) + 15; saveState(); }
+      });
+    } catch (e) {
+      state.xp = (state.xp || 0) + 15;
+      try { saveState(); } catch (e2) {}
+    }
   } else {
-    SFX.pop();
-    showJuiceToast(`${svgIco("sparkles")} تم تحديث بيانات ملفك الشخصي يا ${val}!`);
+    try { if (typeof SFX !== "undefined" && SFX.pop) SFX.pop(); } catch (e) {}
+    try { showJuiceToast(`${svgIco("sparkles")} تم تحديث بيانات ملفك الشخصي يا ${val}!`); } catch (e) {}
   }
 }
 
