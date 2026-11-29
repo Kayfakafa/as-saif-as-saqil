@@ -1352,7 +1352,7 @@ textarea.essay-input {
     <div class="avatar-grid" id="avatarPickerGrid"></div>
     <input type="file" id="galleryAvatarInput" accept="image/*" style="display:none" onchange="handleGalleryAvatar(event)">
 
-    <button class="btn btn-primary" style="width:100%;padding:13px;margin-top:4px;" onclick="saveUserName()">حفظ وبدء المراجعة <svg class="ui-ico" style="width:1.18em;height:1.18em;" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="#fbbf24" stroke="#b45309" stroke-width="1.3"/><path d="M16 12H8.2M11.6 8.6 8.2 12l3.4 3.4" fill="none" stroke="#1f1606" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <button id="saveOnboardBtn" type="button" class="btn btn-primary" style="width:100%;padding:13px;margin-top:4px;" onclick="saveUserName()">حفظ وبدء المراجعة <svg class="ui-ico" style="width:1.18em;height:1.18em;" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="#fbbf24" stroke="#b45309" stroke-width="1.3"/><path d="M16 12H8.2M11.6 8.6 8.2 12l3.4 3.4" fill="none" stroke="#1f1606" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
   </div>
 </div>
 
@@ -5883,6 +5883,7 @@ function saveUserName() {
     if (inp) inp.focus();
     return;
   }
+  window.__onboardSubmitted = true;
   const isFirst = !state.userName;
   state.userName = val;
   state.userDept = (typeof tempDept !== "undefined" && tempDept) ? tempDept : "قسم الشريعة";
@@ -7012,6 +7013,60 @@ if ("serviceWorker" in navigator && (location.protocol === "https:" || location.
     navigator.serviceWorker.register("./sw.js").catch(() => {});
   });
 }
+
+window.addEventListener("error", function(e) {
+  try {
+    const m = document.getElementById("onboardModal");
+    if (m && !m.classList.contains("hidden") && window.__onboardSubmitted) {
+      m.classList.add("hidden");
+      m.style.display = "none";
+    }
+  } catch (_) {}
+});
+
+function forceEnterApp() {
+  window.__onboardSubmitted = true;
+  const inp = document.getElementById("nameInput");
+  let val = (inp && inp.value ? inp.value : "").trim();
+  if (!val) {
+    val = (state && state.userName) ? state.userName : "طالب العلم";
+  }
+  state.userName = val;
+  state.userDept = state.userDept || "قسم الشريعة";
+  state.userClass = state.userClass || "شعبة أ";
+  state.avatarId = state.avatarId || "peci";
+
+  const modal = document.getElementById("onboardModal");
+  if (modal) {
+    modal.classList.add("hidden");
+    modal.style.display = "none";
+  }
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) {}
+  if (window.__saveStateIDB) {
+    try { window.__saveStateIDB(JSON.stringify(state)); } catch (_) {}
+  }
+  try { updateProfileUI(); } catch (_) {}
+  try { renderQuestsAndBadges(); } catch (_) {}
+  try { renderChapters(); } catch (_) {}
+  try { renderCardFilters(); renderCard(); } catch (_) {}
+  try { renderExam(); } catch (_) {}
+}
+
+
+(function() {
+  const b = document.getElementById("saveOnboardBtn");
+  if (b) {
+    const handler = function(ev) {
+      const inp = document.getElementById("nameInput");
+      if (inp && inp.value && inp.value.trim()) {
+        ev.preventDefault();
+        saveUserName();
+      }
+    };
+    b.addEventListener("click", handler);
+  }
+})();
+
 </script>
 </body>
 </html>
